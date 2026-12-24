@@ -1,0 +1,7 @@
+# 회사 자료와 비밀 정보는 저장소에 올리지 않는다
+seed.local.json
+data/
+*.db
+*.db-*
+.env
+.DS_Store

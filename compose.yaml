@@ -1,0 +1,27 @@
+name: schedule
+x-log: &log
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  app: # 생산 일정 프로그램. 밖에서 직접 들어올 수 없고 web을 거친다
+    build: .
+    restart: unless-stopped
+    volumes: ["data:/data"]
+    logging: *log
+
+  web: # 주소 연결과 HTTPS 인증서 자동 발급
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app: { condition: service_healthy }
+    environment:
+      DOMAIN: ${DOMAIN:?.env 파일에 DOMAIN을 넣어 주세요}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: ["./caddy:/etc/caddy:ro", "caddy_data:/data", "caddy_config:/config"]
+    logging: *log
+
+volumes:
+  data:
+  caddy_data:
+  caddy_config:
