@@ -40,6 +40,10 @@ node server.mjs
 
 환경 변수: `PORT`, `HOST`, `DB`, `BACKUP_DIR`, `NODE_ENV=production`(시험 계정 차단, 보안 쿠키, 매일 백업)
 
+## 고치기
+
+코드 구조, 지켜야 할 규칙, 자주 하는 작업은 [DEVELOPMENT.md](DEVELOPMENT.md)에 있습니다.
+
 ## 파일
 
 | 파일 | 역할 |
