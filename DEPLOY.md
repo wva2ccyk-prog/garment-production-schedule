@@ -57,10 +57,10 @@ docker compose exec app ls /data/backup
 
 ## 백업으로 되돌리기
 
-내려받은 파일을 쓸 때만 먼저 서버 안으로 넣는다.
+내려받은 파일을 쓸 때만 먼저 서버 안으로 넣는다. 서버의 자동 백업과 이름이 겹치지 않게 다른 이름으로 넣고, 아래 되돌리기 명령의 파일 자리에 `/data/from-pc.db`를 쓴다.
 
 ```bash
-docker compose cp app-2027-01-05.db app:/data/backup/
+docker compose cp app-2027-01-05.db app:/data/from-pc.db
 ```
 
 프로그램을 끄고, 되돌리고, 다시 켠다. 되돌리기 전 파일은 `/data/app.db.replaced-시각`으로 남는다.

@@ -1,7 +1,9 @@
 -- 봉제 라인 일정 + 일생산량. SQLite 파일 하나로 운영한다.
 CREATE TABLE factory (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, name_en TEXT, -- 영어 화면에 보일 이름
-  time_zone TEXT NOT NULL                       -- 생산일은 공장 현지 날짜
+  time_zone TEXT NOT NULL,                      -- 생산일은 공장 현지 날짜
+  country TEXT NOT NULL DEFAULT 'MM',           -- 처음 기준값과 휴일. public/country.js의 이름
+  closed_on TEXT                                -- 운영을 끝낸 날. 기록은 남고 계정은 들어올 수 없다
 ) STRICT;
 -- INPUT: 공장 입력 / PLAN: 공장 일정 담당 / HQ: 본사. PLAN과 HQ는 할 수 있는 일이 같고 대상 공장만 다르다.
 CREATE TABLE app_user (
@@ -15,14 +17,18 @@ CREATE TABLE session (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCE
 CREATE TABLE line (
   id INTEGER PRIMARY KEY, factory_id INTEGER NOT NULL REFERENCES factory(id), name TEXT NOT NULL,
   sort_order INTEGER NOT NULL, closed_on TEXT,
+  outside INTEGER NOT NULL DEFAULT 0 CHECK (outside IN (0,1)), -- 외주. 하루 생산량 대신 보낸 날, 받을 날, 받은 수량만 적는다
   plan_version INTEGER NOT NULL DEFAULT 1       -- 이 반의 일정이 저장될 때마다 증가. 동시 수정 확인용
 ) STRICT;
--- 양쪽이 함께 쓰는 오더 목록
+-- 공장과 본사가 함께 쓰는 오더 목록. 공장은 맡은 공장이 자기이거나 자기 반에 배정된 오더만 본다
 CREATE TABLE style_order (
   id INTEGER PRIMARY KEY, file_no TEXT, style_no TEXT NOT NULL, buyer TEXT, qty INTEGER CHECK (qty > 0), memo TEXT,
   wash INTEGER NOT NULL DEFAULT 0 CHECK (wash IN (0,1)), -- 워싱 있음
   after_days INTEGER CHECK (after_days >= 0),   -- 봉제 뒤 출고까지 필요한 날. 비우면 기준값으로 계산
-  version INTEGER NOT NULL DEFAULT 1, UNIQUE (file_no, style_no)
+  version INTEGER NOT NULL DEFAULT 1,
+  tentative INTEGER NOT NULL DEFAULT 0 CHECK (tentative IN (0,1)), -- 확정 전. 자리만 잡아 둔 오더
+  factory_id INTEGER REFERENCES factory(id),    -- 맡은 공장. 비어 있으면 아직 안 정함(본사만 보임)
+  UNIQUE (file_no, style_no)
 ) STRICT;
 CREATE TABLE delivery (
   order_id INTEGER NOT NULL REFERENCES style_order(id), seq INTEGER NOT NULL, qty INTEGER CHECK (qty > 0),
@@ -40,7 +46,9 @@ CREATE TABLE prep (
 CREATE TABLE block (
   id INTEGER PRIMARY KEY, line_id INTEGER NOT NULL REFERENCES line(id), start_date TEXT NOT NULL,
   peak INTEGER CHECK (peak > 0),                -- 하루 최고 생산량. 비우면 과거 실적으로 추정
-  opening INTEGER NOT NULL DEFAULT 0, memo TEXT, source_text TEXT
+  opening INTEGER NOT NULL DEFAULT 0, memo TEXT, source_text TEXT,
+  back_on TEXT,                                 -- 외주에서 받기로 한 날
+  base_start TEXT, base_end TEXT                -- 처음 계획. 배정할 때 계산한 시작일과 완료일
 ) STRICT;
 CREATE TABLE block_item (
   block_id INTEGER NOT NULL REFERENCES block(id) ON DELETE CASCADE, pos INTEGER NOT NULL,
